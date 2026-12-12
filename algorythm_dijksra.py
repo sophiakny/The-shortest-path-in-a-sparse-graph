@@ -7,7 +7,7 @@ import networkx as nx
 
 def load_graph(path):
     """reading graph from csv file"""
-    G = nx.Graph()
+    G = nx.DiGraph()
     with open(path, newline='', encoding='utf-8-sig') as f:
         for row in csv.reader(f):
             if len(row) < 3:
