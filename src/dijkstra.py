@@ -1,53 +1,34 @@
-"""realisation of dijkstra algorithm"""
+"""Implementation of dijkstra algorithm"""
 
-import csv
 import heapq
-import networkx as nx
 
+def dijkstra(adj, start):
+    """Find shortest distances and predecessors from start"""
+    if any(w < 0 for edges in adj for _, w in edges):
+        raise ValueError("Edge weights must be non-negative")
 
-def load_graph(path):
-    """reading graph from csv file"""
-    G = nx.DiGraph()
-    with open(path, newline='', encoding='utf-8-sig') as f:
-        for row in csv.reader(f):
-            if len(row) < 3:
-                continue
-            try:
-                w = float(row[2])
-            except ValueError:
-                continue
-            if w < 0:
-                raise ValueError(f"Negative weight {w} on edge {row[0]}-{row[1]}")
-            G.add_edge(row[0].strip(), row[1].strip(), weight=w)
-    return G
+    num_vertices = len(adj)
 
+    distances = [float('inf')] * num_vertices
+    distances[start] = 0.0
 
-def dijkstra(G, start, destination):
-    """find the shortest path between start and destination"""
-    dist = {start: 0}
-    prev = {}
+    predecessors = [None] * num_vertices
     visited = set()
-    heap = [(0, start)]
+    heap = [(0.0, start)]
 
     while heap:
-        d, u = heapq.heappop(heap)  # дістає пару з найменшою відстанню
-        if u in visited:
+        dist, vertex_index = heapq.heappop(heap) # Gets closest vertex info
+
+        if vertex_index in visited:
             continue
-        visited.add(u)
-        if u == destination:
-            break
+        visited.add(vertex_index)
 
-        for v, attrs in G[u].items():
-            new_d = d + attrs['weight']
-            if new_d < dist.get(v, float('inf')):
-                dist[v] = new_d
-                prev[v] = u
-                heapq.heappush(heap, (new_d, v))
+        for adjacent_vertex, edge_weight in adj[vertex_index]:
+            new_dist = dist + edge_weight
 
-    if destination not in visited:
-        return [], float('inf')
-    nodes = [destination]
-    while nodes[-1] != start:
-        nodes.append(prev[nodes[-1]])
-    nodes.reverse()
-    return [(nodes[i], nodes[i + 1]) for i in range(len(nodes) - 1)], dist[destination]
+            if new_dist < distances[adjacent_vertex]:
+                distances[adjacent_vertex] = new_dist
+                predecessors[adjacent_vertex] = vertex_index
+                heapq.heappush(heap, (new_dist, adjacent_vertex))
+
+    return list(zip(distances, predecessors))

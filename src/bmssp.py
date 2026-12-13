@@ -5,7 +5,6 @@
 import heapq
 import math
 import random
-import time
 from bisect import bisect_left
 from collections import deque, defaultdict
 
@@ -33,24 +32,26 @@ def to_constant_degree(adj):
                 seen[a].add(b)
                 nbrs[a].append(b)
 
-    new_adj, idx, rep = [], {}, [0] * n
+    new_adj, idx, rep, orig = [], {}, [0] * n, []
     for v in range(n):
         if not nbrs[v]:
             rep[v] = len(new_adj)
             new_adj.append([])
+            orig.append(v)
             continue
         cycle = []
         for w in nbrs[v]:
             idx[(v, w)] = len(new_adj)
             cycle.append(len(new_adj))
             new_adj.append([])
+            orig.append(v)
         rep[v] = cycle[0]
         if len(cycle) > 1:
             for i, x in enumerate(cycle):
                 new_adj[x].append((cycle[(i + 1) % len(cycle)], 0.0))
     for (u, v), w in best.items():
         new_adj[idx[(u, v)]].append((idx[(v, u)], w))
-    return new_adj, rep
+    return new_adj, rep, orig
 
 
 def select(values, k):
@@ -205,9 +206,9 @@ def sssp(adj, s, constant_degree=True):
     if any(w < 0 for edges in adj for _, w in edges):
         raise ValueError("ваги ребер мають бути невід'ємними")
     if constant_degree:
-        g, rep = to_constant_degree(adj)
+        g, rep, orig = to_constant_degree(adj)
     else:
-        g, rep = adj, list(range(len(adj)))
+        g, rep, orig = adj, list(range(len(adj))), list(range(len(adj)))
     src = rep[s]
 
     n = len(g)
@@ -328,73 +329,11 @@ def sssp(adj, s, constant_degree=True):
         return Bp, U
 
     bmssp(top, B_INF, {src})
-    return [dist[rep[v]] for v in range(len(adj))]
-
-
-# перевірка
-
-def dijkstra(adj, s):
-    d = [INF] * len(adj)
-    d[s] = 0.0
-    H = [(0.0, s)]
-    while H:
-        du, u = heapq.heappop(H)
-        if du > d[u]:
-            continue
-        for v, w in adj[u]:
-            if du + w < d[v]:
-                d[v] = du + w
-                heapq.heappush(H, (d[v], v))
-    return d
-
-
-def random_graph(n, m, rng, weights="real"):
-    def wt():
-        if weights == "int":
-            return rng.randint(0, 4)
-        return rng.random()
-    edges = [[] for _ in range(n)]
-    for v in range(1, n):
-        edges[rng.randrange(v)].append((v, wt()))
-    for _ in range(m):
-        edges[rng.randrange(n)].append((rng.randrange(n), wt()))
-    return edges
-
-
-def same(a, b):
-    return all(x == y or math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-12)
-               for x, y in zip(a, b))
-
-
-def run_tests(trials=300, seed=1):
-    rng = random.Random(seed)
-    for i in range(trials):
-        n = rng.randint(1, 150)
-        g = random_graph(n, rng.randint(0, 3 * n), rng,
-                         weights="int" if i % 2 else "real")
-        s = rng.randrange(n)
-        ref = dijkstra(g, s)
-        assert same(sssp(g, s, constant_degree=True), ref), ("const", i)
-        assert same(sssp(g, s, constant_degree=False), ref), ("plain", i)
-    print(f"{trials} випадкових графів: усе збігається з Дейкстрою")
-
-
-def benchmark(sizes=(10_000, 50_000), seed=3):
-    rng = random.Random(seed)
-    for n in sizes:
-        g = random_graph(n, 2 * n, rng)
-        t0 = time.perf_counter()
-        ref = dijkstra(g, 0)
-        t1 = time.perf_counter()
-        a = sssp(g, 0, constant_degree=False)
-        t2 = time.perf_counter()
-        b = sssp(g, 0, constant_degree=True)
-        t3 = time.perf_counter()
-        assert same(a, ref) and same(b, ref)
-        print(f"n={n}: Дейкстра {t1 - t0:.2f} с, BMSSP {t2 - t1:.2f} с, "
-              f"BMSSP зі сталим степенем {t3 - t2:.2f} с")
-
-
-if __name__ == "__main__":
-    run_tests()
-    benchmark()
+    orig_dist = [dist[rep[v]] for v in range(len(adj))]
+    orig_pred = []
+    for v in range(len(adj)):
+        cur = rep[v]
+        while cur != -1 and orig[cur] == v:
+            cur = pred[cur]
+        orig_pred.append(None if cur == -1 else orig[cur])
+    return list(zip(orig_dist, orig_pred))

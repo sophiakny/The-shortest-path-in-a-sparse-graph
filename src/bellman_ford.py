@@ -1,50 +1,60 @@
-def bellman_ford(n, edges, start):  # edges = [(w, u, v), ...], ребро u -> v
+def bellman_ford(adj, start):  # adj[u] = [(v, w), ...], ребро u -> v
     """
     Алгоритм Беллмана-Форда: найкоротші відстані від однієї вершини
     до всіх інших у зваженому орієнтованому графі. Працює з від'ємними вагами
     та вміє виявляти від'ємні цикли.
 
     Параметри:
-        n (int): кількість вершин. Вершини нумеруються від 1 до n.
-        edges (list[tuple[int, int, int]]): список ребер у форматі (w, u, v),
-            де w - вага ребра, u -> v - напрямок (з u в v).
-            Для неорієнтованого графа додайте ребро в обидва боки
-            (але тоді будь-яке від'ємне ребро дасть від'ємний цикл).
+        adj (list[list[tuple[int, float]]]): список суміжності для вершин 0..n-1,
+            де adj[u] містить пари (v, w) для ребер u -> v вагою w.
         start (int): вершина, від якої рахуємо відстані.
 
     Повертає:
-        list[int] | None:
-            - список dist довжини n + 1 (індекс 0 не використовується),
-              де dist[v] - довжина найкоротшого шляху від start до v.
-              Якщо v недосяжна зі start, dist[v] = 10**18 (INF).
-            - None, якщо зі start досяжний від'ємний цикл, тобто найкоротших
-              шляхів не існує (їх можна зменшувати нескінченно).
+        list[tuple[float, int | None]]:
+            - список пар (dist, pred) довжини n, де dist — довжина
+              найкоротшого шляху від start до v, а pred — попередня вершина
+              (None для start та недосяжних вершин).
+            - Для недосяжних вершин dist дорівнює float("inf").
+
+    Винятки:
+        ValueError: якщо зі start досяжний від'ємний цикл.
 
     Складність:
-        Час: O(n * m), де m = len(edges). Пам'ять: O(n).
+        Час: O(n * m), де m — кількість ребер. Пам'ять: O(n).
         Є ранній вихід, якщо за прохід жодна відстань не покращилась.
-
-    Особливості:
-        - Від'ємний цикл, недосяжний зі start, не виявляється.
-        - Вага шляху має бути помітно меншою за INF, інакше можливі помилки.
-
-    Приклад:
-        >>> edges = [(4, 1, 2), (1, 1, 3), (-2, 3, 2)]
-        >>> bellman_ford(3, edges, 1)
-        [1000000000000000000, 0, -1, 1]
     """
-    INF = 10**18
-    dist = [INF] * (n + 1)
-    dist[start] = 0
-    for _ in range(n - 1):
+    num_vertices = len(adj)
+    INF = float("inf")
+
+    distances = [INF] * num_vertices
+    distances[start] = 0.0
+
+    predecessors = [None] * num_vertices
+
+    for _ in range(num_vertices - 1):
         changed = False
-        for w, u, v in edges:
-            if dist[u] != INF and dist[u] + w < dist[v]:
-                dist[v] = dist[u] + w
-                changed = True
+        for current_vert in range(num_vertices):
+            if distances[current_vert] == INF:
+                continue
+
+            for adjacent_vert, edge_weight in adj[current_vert]:
+                new_dist = distances[current_vert] + edge_weight
+                if new_dist < distances[adjacent_vert]:
+                    distances[adjacent_vert] = new_dist
+                    predecessors[adjacent_vert] = current_vert
+                    changed = True
+
         if not changed:
-            break  # уже нічого не покращується
-    for w, u, v in edges:  # ще одне покращення — від'ємний цикл
-        if dist[u] != INF and dist[u] + w < dist[v]:
-            return None
-    return dist  # INF — недосяжно
+            break # Nothing improves, exit early
+
+    # Check if anything improves after the loop finishes.
+    # If so, then negative cycles are present.
+    for current_vert in range(num_vertices):
+        if distances[current_vert] == INF:
+            continue
+
+        for adjacent_vert, edge_weight in adj[current_vert]:
+            if distances[current_vert] + edge_weight < distances[adjacent_vert]:
+                raise ValueError("Negative cycle reachable from start found.")
+
+    return list(zip(distances, predecessors))
