@@ -1,26 +1,16 @@
 """Comparison of shortest path algorithms."""
 
-import csv
 import time
 from pathlib import Path
 from statistics import median
-import networkx as nx
 import matplotlib.pyplot as plt
 
-from algorythm_dijksra import dijkstra
-from belman_ford import bellman_ford
-from BMSSP import sssp
+from src.dijkstra import dijkstra
+from src.bellman_ford import bellman_ford
+from src.bmssp import sssp
+from src.graph_utils import load_graph
 
-
-def load_graph(filename):
-    graph = nx.DiGraph()
-    path = Path(__file__).parent / 'graphs' / filename
-    with open(path, encoding='utf-8') as file:
-        rows = csv.reader(file)
-        next(rows)
-        for u, v, w in rows:
-            graph.add_edge(int(u) - 1, int(v) - 1, weight=int(w))
-    return graph
+BENCHMARKS_DIR = Path(__file__).resolve().parent.parent / 'data' / 'graphs' / 'benchmarks'
 
 
 def benchmark(group, sizes):
@@ -36,30 +26,25 @@ def benchmark(group, sizes):
 
         filename = f'{group}_n{n}_m{m}.csv'
         print(filename)
-        g = load_graph(filename)
-
-        edges = []
-        adj = [[] for _ in range(n)]
-        for u, v, w in g.edges(data='weight'):
-            edges.append((w, u + 1, v + 1))
-            adj[u].append((v, w))
+        adj, name_to_id, _, _ = load_graph(BENCHMARKS_DIR / filename)
+        start_node = name_to_id['1']
 
         times1, times2, times3 = [], [], []
         for _ in range(3):
             start = time.perf_counter()
-            dj = dijkstra(g, 0)
+            dj = dijkstra(adj, start_node)
             times1.append(time.perf_counter() - start)
 
             start = time.perf_counter()
-            bf = bellman_ford(n, edges, 1)
+            bf = bellman_ford(adj, start_node)
             times2.append(time.perf_counter() - start)
 
             start = time.perf_counter()
-            bm = sssp(adj, 0, constant_degree=False)
+            bm = sssp(adj, start_node, constant_degree=False)
             times3.append(time.perf_counter() - start)
 
-        expected = [dj[i] for i in range(n)]
-        if bf[1:] != expected or bm != expected:
+        expected = [d for d, _ in dj]
+        if [d for d, _ in bf] != expected or [d for d, _ in bm] != expected:
             raise ValueError(f'Distances disagree for {filename}')
 
         t1.append(median(times1))
