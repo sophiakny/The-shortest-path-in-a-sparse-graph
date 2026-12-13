@@ -1,13 +1,17 @@
-def bellman_ford(adj, start):  # adj[u] = [(v, w), ...], ребро u -> v
+"""Реалізація алгоритму Беллмана-Форда."""
+
+def bellman_ford(
+    adj: list[list[tuple[int, float]]], start: int
+) -> list[tuple[float, int | None]]:
     """
     Алгоритм Беллмана-Форда: найкоротші відстані від однієї вершини
     до всіх інших у зваженому орієнтованому графі. Працює з від'ємними вагами
     та вміє виявляти від'ємні цикли.
 
     Параметри:
-        adj (list[list[tuple[int, float]]]): список суміжності для вершин 0..n-1,
+        - adj (list[list[tuple[int, float]]]): список суміжності для вершин 0..n-1,
             де adj[u] містить пари (v, w) для ребер u -> v вагою w.
-        start (int): вершина, від якої рахуємо відстані.
+        - start (int): вершина, від якої рахуємо відстані.
 
     Повертає:
         list[tuple[float, int | None]]:
@@ -22,6 +26,14 @@ def bellman_ford(adj, start):  # adj[u] = [(v, w), ...], ребро u -> v
     Складність:
         Час: O(n * m), де m — кількість ребер. Пам'ять: O(n).
         Є ранній вихід, якщо за прохід жодна відстань не покращилась.
+
+    Приклади:
+        >>> bellman_ford([[(1, 4.0), (2, 1.0)], [], [(1, -2.0)], []], 0)
+        [(0.0, None), (-1.0, 2), (1.0, 0), (inf, None)]
+        >>> bellman_ford([[(1, 1.0)], [(0, -2.0)]], 0)
+        Traceback (most recent call last):
+            ...
+        ValueError: Negative cycle reachable from start found.
     """
     num_vertices = len(adj)
     INF = float("inf")

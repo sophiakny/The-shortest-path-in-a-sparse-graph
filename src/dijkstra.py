@@ -1,9 +1,30 @@
-"""Implementation of dijkstra algorithm"""
+"""Реалізація алгоритму Дейкстри."""
 
 import heapq
 
-def dijkstra(adj, start):
-    """Find shortest distances and predecessors from start"""
+
+def dijkstra(adj: list[list[tuple[int, float]]], start: int) -> list[tuple[float, int | None]]:
+    """Знаходить найкоротші відстані та попередників від start алгоритмом Дейкстри.
+
+    Параметри:
+        - adj (list[list[tuple[int, float]]]): список суміжності, де adj[u]
+            містить пари (v, weight) для вихідних ребер u -> v.
+        - start (int): індекс початкової вершини в діапазоні 0..len(adj)-1.
+
+    Повертає:
+        list[tuple[float, int | None]]: список пар (відстань, попередник)
+            для кожної вершини, де для start значення (0.0, None), а для
+            недосяжних вершин (inf, None).
+
+    Винятки:
+        ValueError: якщо хоча б одне ребро має від'ємну вагу.
+
+    Приклади:
+        >>> dijkstra([[(1, 4.0), (2, 1.0)], [], [(1, 2.0)], []], 0)
+        [(0.0, None), (3.0, 2), (1.0, 0), (inf, None)]
+        >>> dijkstra([[(0, 1.0)]], 0)
+        [(0.0, None)]
+    """
     if any(w < 0 for edges in adj for _, w in edges):
         raise ValueError("Edge weights must be non-negative")
 

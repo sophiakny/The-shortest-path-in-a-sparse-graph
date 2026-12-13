@@ -14,7 +14,28 @@ B_INF = (INF,)
 _rng = random.Random(12345)
 
 
-def to_constant_degree(adj):
+def to_constant_degree(
+    adj: list[list[tuple[int, float]]]
+) -> tuple[list[list[tuple[int, float]]], list[int], list[int]]:
+    """Перетворює орієнтований граф на еквівалентний граф зі сталим степенем.
+
+    Відкидає петлі та залишає найменшу вагу серед кратних ребер.
+
+    Параметри:
+        - adj (list[list[tuple[int, float]]]): початковий список суміжності.
+
+    Повертає:
+        tuple[list[list[tuple[int, float]]], list[int], list[int]]:
+            - new_adj: розширений список суміжності.
+            - rep: індекс вершини-представника в new_adj для кожної початкової вершини.
+            - orig: відображення кожної вершини new_adj назад у початкову вершину.
+
+    Приклади:
+        >>> to_constant_degree([[(1, 5.0), (1, 2.0), (0, 1.0)], []])
+        ([[(1, 2.0)], []], [0, 1], [0, 1])
+        >>> to_constant_degree([[(1, 1.0), (2, 2.0)], [], []])
+        ([[(1, 0.0), (2, 1.0)], [(0, 0.0), (3, 2.0)], [], []], [0, 2, 3], [0, 0, 1, 2])
+    """
     # кожну вершину замінюємо циклом нульових ребер (по вершині циклу на кожного сусіда),
     # тоді в кожної вершини не більше 2 вхідних і 2 вихідних ребер
     n = len(adj)
@@ -54,7 +75,15 @@ def to_constant_degree(adj):
     return new_adj, rep, orig
 
 
-def select(values, k):
+def select(values: list, k: int) -> float | tuple:
+    """Повертає k-те найменше значення зі списку за 0-індексацією без повного сортування.
+
+    Приклади:
+        >>> select([5, 1, 3, 2, 4], 2)
+        3
+        >>> select([9, 3, 7, 1, 8, 2, 6, 4, 5, 0], 4)
+        4
+    """
     # k-те найменше значення без повного сортування (quickselect)
     while True:
         if len(values) <= 8:
@@ -75,22 +104,43 @@ def select(values, k):
 # stucture D
 # Блок — це список [словник {вершина: значення}, межа].
 
-def d_new(M, B):
+def d_new(M: int, B: float | tuple) -> dict:
+    """Створює порожню структуру даних D з місткістю блоку M та верхньою межею B.
+
+    Приклади:
+        >>> D = d_new(2, 10)
+        >>> D["M"], D["B"], d_is_empty(D)
+        (2, 10, True)
+        >>> len(D["D1"])
+        1
+    """
     return {"M": M, "B": B, "D0": deque(), "D1": [[{}, B]], "ubs": [B],
             "where": {}, "value": {}}
 
 
-def d_is_empty(D):
+def d_is_empty(D: dict) -> bool:
+    """Перевіряє, чи структура D не містить жодного елемента.
+
+    Приклади:
+        >>> D = d_new(2, 10)
+        >>> d_is_empty(D)
+        True
+        >>> d_insert(D, 0, 3)
+        >>> d_is_empty(D)
+        False
+    """
     return not D["value"]
 
 
-def d_put(D, blk, a, b):
+def d_put(D: dict, blk: list, a: int, b: float | tuple) -> None:
+    """Записує пару (a, b) у вказаний блок blk та оновлює індекси D."""
     blk[0][a] = b
     D["where"][a] = blk
     D["value"][a] = b
 
 
-def d_delete(D, a):
+def d_delete(D: dict, a: int) -> None:
+    """Видаляє елемент a зі структури D і прибирає спорожнілий блок D1."""
     blk = D["where"].pop(a)
     del D["value"][a]
     del blk[0][a]
@@ -101,7 +151,8 @@ def d_delete(D, a):
         del D["D1"][i]
 
 
-def d_split(D, i):
+def d_split(D: dict, i: int) -> None:
+    """Розбиває переповнений i-й блок у D1 навпіл за медіаною значень."""
     blk = D["D1"][i]
     vals = list(blk[0].values())
     med = select(vals, len(vals) // 2)
@@ -113,7 +164,19 @@ def d_split(D, i):
     D["ubs"].insert(i, lo[1])
 
 
-def d_insert(D, a, b):
+def d_insert(D: dict, a: int, b: float | tuple) -> None:
+    """Вставляє ключ a зі значенням b або зменшує наявне значення для a.
+
+    Приклади:
+        >>> D = d_new(2, 10)
+        >>> d_insert(D, 1, 5)
+        >>> d_insert(D, 1, 7)
+        >>> D["value"][1]
+        5
+        >>> d_insert(D, 1, 3)
+        >>> D["value"][1]
+        3
+    """
     old = D["value"].get(a)
     if old is not None:
         if old <= b:
@@ -126,7 +189,18 @@ def d_insert(D, a, b):
         d_split(D, i)
 
 
-def d_split_by_medians(L, cap):
+def d_split_by_medians(
+    L: list[tuple[int, float | tuple]],
+    cap: int
+) -> list[list[tuple[int, float | tuple]]]:
+    """Рекурсивно ділить список пар (ключ, значення) на частини розміром не більше cap.
+
+    Приклади:
+        >>> d_split_by_medians([(0, 2), (1, 1)], 2)
+        [[(0, 2), (1, 1)]]
+        >>> d_split_by_medians([(0, 4), (1, 1), (2, 3), (3, 2)], 2)
+        [[(1, 1), (3, 2)], [(0, 4), (2, 3)]]
+    """
     if len(L) <= cap:
         return [L]
     med = select([b for _, b in L], len(L) // 2)
@@ -135,7 +209,21 @@ def d_split_by_medians(L, cap):
     return d_split_by_medians(lo, cap) + d_split_by_medians(hi, cap)
 
 
-def d_batch_prepend(D, pairs):
+def d_batch_prepend(D: dict, pairs: list[tuple[int, float | tuple]]) -> None:
+    """Додає пакет пар з меншими значеннями на початок послідовності блоків D0.
+
+    Приклади:
+        >>> D = d_new(2, 10)
+        >>> d_insert(D, 2, 8)
+        >>> d_batch_prepend(D, [(0, 2), (1, 4), (1, 1)])
+        >>> d_pull(D)
+        (8, [0, 1])
+        >>> D = d_new(1, 10)
+        >>> d_insert(D, 1, 2)
+        >>> d_batch_prepend(D, [(1, 5), (0, 1)])
+        >>> d_pull(D)
+        (2, [0])
+    """
     best = {}
     for a, b in pairs:
         if a not in best or b < best[a]:
@@ -162,7 +250,21 @@ def d_batch_prepend(D, pairs):
         D["D0"].appendleft(blk)
 
 
-def d_pull(D):
+def d_pull(D: dict) -> tuple[float | tuple, list[int]]:
+    """Витягує до M елементів із найменшими значеннями та повертає нову межу.
+
+    Приклади:
+        >>> D = d_new(2, 10)
+        >>> d_insert(D, 0, 5)
+        >>> d_pull(D)
+        (10, [0])
+        >>> D = d_new(2, 10)
+        >>> for a, b in [(0, 5), (1, 2), (2, 4)]:
+        ...     d_insert(D, a, b)
+        >>> x, chosen = d_pull(D)
+        >>> (x, sorted(chosen))
+        (5, [1, 2])
+    """
     M = D["M"]
     S0, c0 = [], 0
     for blk in D["D0"]:
@@ -202,7 +304,34 @@ def d_pull(D):
 
 # BMSSP
 
-def sssp(adj, s, constant_degree=True):
+def sssp(
+    adj: list[list[tuple[int, float]]],
+    s: int,
+    constant_degree: bool = True
+) -> list[tuple[float, int | None]]:
+    """Знаходить найкоротші відстані та попередників від вершини s алгоритмом BMSSP.
+
+    Параметри:
+        - adj (list[list[tuple[int, float]]]): список суміжності з невід'ємними вагами.
+        - s (int): індекс початкової вершини.
+        - constant_degree (bool): чи зводити граф до сталого степеня перед запуском.
+
+    Повертає:
+        list[tuple[float, int | None]]: пари (відстань, попередник) для кожної вершини.
+
+    Винятки:
+        ValueError: якщо в графі є від'ємна вага ребра.
+
+    Приклади:
+        >>> sssp([[(1, 5.0), (2, 2.0), (3, 1.0)], [], [(1, 1.0)], [(2, 0.5)]], 0)
+        [(0.0, None), (2.5, 2), (1.5, 3), (1.0, 0)]
+        >>> sssp([[(1, 4.0), (2, 1.0)], [], [(1, 2.0)], []], 0, constant_degree=False)
+        [(0.0, None), (3.0, 2), (1.0, 0), (inf, None)]
+        >>> sssp([[(1, -1.0)], []], 0)
+        Traceback (most recent call last):
+            ...
+        ValueError: ваги ребер мають бути невід'ємними
+    """
     if any(w < 0 for edges in adj for _, w in edges):
         raise ValueError("ваги ребер мають бути невід'ємними")
     if constant_degree:

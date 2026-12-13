@@ -1,4 +1,4 @@
-"""Comparison of shortest path algorithms."""
+"""Порівняння швидкодії алгоритмів пошуку найкоротшого шляху."""
 
 import time
 from pathlib import Path
@@ -13,7 +13,19 @@ from src.graph_utils import load_graph
 BENCHMARKS_DIR = Path(__file__).resolve().parent.parent / 'data' / 'graphs' / 'benchmarks'
 
 
-def benchmark(group, sizes):
+def benchmark(group: str, sizes: list[int]) -> None:
+    """Порівнює час роботи Дейкстри, Беллмана-Форда та BMSSP на наборі тестових графів.
+
+    Завантажує графи з BENCHMARKS_DIR, запускає кожен алгоритм тричі з вершини '1',
+    перевіряє узгодженість відстаней і відображає результати.
+
+    Параметри:
+        - group (str): вид набору даних ('size' або 'sparsity'). Для 'size'
+            бере кількість вершин n = size і m = 2 * n ребер; для 'sparsity'
+            фіксує n = 10000 вершин і бере m = size * n ребер.
+        - sizes (list[int]): кількість вершин для набору 'size' або середній
+            вихідний степінь m // n для серії 'sparsity'.
+    """
     t1, t2, t3 = [], [], []
 
     for size in sizes:
