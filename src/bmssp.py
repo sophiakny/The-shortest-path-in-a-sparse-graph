@@ -390,7 +390,7 @@ def sssp(
                 return set(S), W
             layer = new
 
-        # ліс F: ребро u→v, якщо v отримала свою відстань саме через u
+        # ліс F: ребро u -> v, якщо v отримала свою відстань саме через u
         children, has_parent = defaultdict(list), set()
         for u in W:
             for v, w in g[u]:
