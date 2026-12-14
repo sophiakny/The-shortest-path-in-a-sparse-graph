@@ -36,6 +36,7 @@ TEXT = {
             "Для прапорців конкретної команди: python main.py <команда> --help"
         ),
         "lang_help": "Мова інтерфейсу та довідки (ua або eng).",
+        "help_flag": "Показати цю довідку та вийти.",
         "cmd_help": "Доступні команди",
         "path_help": "Вивести точний список ребер-кортежів і довжину шляху без кольорів.",
         "show_help": "Показати форматований маршрут (a -> b -> c) з підсвіткою та часом.",
@@ -127,6 +128,7 @@ TEXT = {
             "For command-specific flags: python main.py <command> --help"
         ),
         "lang_help": "CLI and help language (ua or eng).",
+        "help_flag": "Show this help message and exit.",
         "cmd_help": "Available commands",
         "path_help": "Print the exact edge-tuple list and path length without colors.",
         "show_help": "Display a formatted route (a -> b -> c) with highlights and timing.",
@@ -509,7 +511,9 @@ def build_parser(lang: str) -> tuple[argparse.ArgumentParser, list[argparse.Argu
         description=messages["prog_desc"],
         epilog=messages["epilog"],
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        add_help=False,
     )
+    parser.add_argument("-h", "--help", action="help", help=messages["help_flag"])
     parser.add_argument(
         "--lang",
         choices=["ua", "eng"],
@@ -527,6 +531,7 @@ def build_parser(lang: str) -> tuple[argparse.ArgumentParser, list[argparse.Argu
         "path",
         help=messages["path_help"],
         description=messages["path_help"],
+        add_help=False,
     )
     add_common_path_args(path_parser, messages)
 
@@ -534,6 +539,7 @@ def build_parser(lang: str) -> tuple[argparse.ArgumentParser, list[argparse.Argu
         "show",
         help=messages["show_help"],
         description=messages["show_help"],
+        add_help=False,
     )
     add_common_path_args(show_parser, messages)
     show_parser.add_argument("--no-color", action="store_true", help=messages["no_color_help"])
@@ -542,7 +548,9 @@ def build_parser(lang: str) -> tuple[argparse.ArgumentParser, list[argparse.Argu
         "benchmark",
         help=messages["bench_help"],
         description=messages["bench_help"],
+        add_help=False,
     )
+    benchmark_parser.add_argument("-h", "--help", action="help", help=messages["help_flag"])
     benchmark_parser.add_argument(
         "--group",
         choices=["size", "sparsity", "both"],
@@ -570,6 +578,7 @@ def add_common_path_args(
     messages: dict[str, str],
 ) -> None:
     """Додає спільні аргументи для команд path і show."""
+    subparser.add_argument("-h", "--help", action="help", help=messages["help_flag"])
     subparser.add_argument("csv_path", help=messages["csv_help"])
     subparser.add_argument("source", help=messages["src_help"])
     subparser.add_argument("destination", help=messages["dst_help"])
